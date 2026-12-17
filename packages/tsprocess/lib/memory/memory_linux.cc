@@ -22,7 +22,7 @@ namespace {
 // tsprocess is compiled with -fno-exceptions, whereas libstdc++'s std::ifstream
 // throws std::ios_base::failure when a short-lived process exits mid-read.
 std::string read_file(const std::string &path) {
-  const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
+  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
   if (fd < 0) {
     return "";
   }
@@ -30,7 +30,7 @@ std::string read_file(const std::string &path) {
   std::string content;
   char buf[4096];
   for (;;) {
-    const ssize_t n = read(fd, buf, sizeof(buf));
+    const ssize_t n = ::read(fd, buf, sizeof(buf));
     if (n > 0) {
       content.append(buf, static_cast<std::size_t>(n));
     } else if (n == 0) {
@@ -43,7 +43,7 @@ std::string read_file(const std::string &path) {
     }
   }
 
-  close(fd);
+  ::close(fd);
   return content;
 }
 
@@ -122,7 +122,7 @@ uint64_t memory::get_process_start_time(void *process) {
 
 bool memory::is_process_64bit(uint32_t id) {
   const auto exe_path = "/proc/" + std::to_string(id) + "/exe";
-  const int fd = open(exe_path.c_str(), O_RDONLY | O_CLOEXEC);
+  const int fd = ::open(exe_path.c_str(), O_RDONLY | O_CLOEXEC);
   if (fd < 0) {
     return false;
   }
@@ -130,7 +130,7 @@ bool memory::is_process_64bit(uint32_t id) {
   unsigned char header[5];
   std::size_t total = 0;
   while (total < sizeof(header)) {
-    const ssize_t n = read(fd, header + total, sizeof(header) - total);
+    const ssize_t n = ::read(fd, header + total, sizeof(header) - total);
     if (n > 0) {
       total += static_cast<std::size_t>(n);
     } else if (n < 0 && errno == EINTR) {
@@ -139,7 +139,7 @@ bool memory::is_process_64bit(uint32_t id) {
       break;
     }
   }
-  close(fd);
+  ::close(fd);
 
   if (total < sizeof(header)) {
     return false;
